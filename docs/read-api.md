@@ -1,6 +1,14 @@
-# Read API (leaderboard and player stats)
+# Read API (leaderboards and player stats)
 
-Server-to-server endpoints for predefined apps. Machine-readable contract: `openapi.json` (regenerated from the
+Server-to-server endpoints for predefined apps:
+
+| Endpoint | What it returns | Data source |
+|---|---|---|
+| `GET /API/leaderboard` | win/loss leaderboard (wins, games, streak, win rate) | HSJeeves uploads |
+| `GET /API/player/{region}/{battletag}/stats` | one player's latest stats and match history | HSJeeves uploads |
+| `GET /API/season-score` | season score ranking, optionally of one Discord server (the bot's `/glb`) | the bot's leaderboard scrape |
+
+Machine-readable contract: `openapi.json` (regenerated from the
 code, see the end of this page). Code: `decktrackerAPI/read_api.py`, `decktrackerAPI/ratelimit.py`.
 
 ## Auth
@@ -21,7 +29,7 @@ Successful responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; over
 `Retry-After` (seconds). The window lives in process memory: with several API replicas each enforces the limit
 separately.
 
-## What the numbers are
+## What the numbers are (`/API/leaderboard` and the player endpoint)
 
 Season stats come from schemaVersion 2 uploads (`seasonWins`, `seasonGames`, `winStreak`, see
 [payload-definition.md](payload-definition.md)). Every endpoint uses, per player and format, the **latest match that
@@ -86,7 +94,17 @@ filtered list. A guild the bot is not in, or with no registered players, gives 4
 registered player. No Discord ids are returned.
 
 **404** if the region/format/season (or guild) has no data; **503** until the bot has created its tables (it starts after
-the API on a fresh deploy).
+the API on a fresh deploy). A `season` that is not `current`, `previous` or a number is **400** with
+`{"detail":"season must be ..."}` (a plain string, unlike the validation errors below).
+
+Example (the server's EU Wild list; PowerShell: `Invoke-RestMethod -Uri $uri -Headers @{Authorization="Bearer <app token>"}`):
+
+```bash
+curl -s -H "Authorization: Bearer <app token>"   "https://<api host>/API/season-score?region=EU&format=Wild&guild=<discord server id>"
+```
+
+The public hostname must forward every path under `/API` to `rank-api` (Cloudflare Tunnel route, see the deploy README);
+if it only forwards the upload path the read endpoints answer with an nginx 404 page, not a JSON error.
 
 ## `GET /API/player/{region}/{battletag}/stats`
 
@@ -108,10 +126,11 @@ region (and format, if given).
 
 | Status | When |
 |---|---|
-| 400 | Invalid query parameter (bad `sort`/`format`, `limit` out of range). Body: `{"status":"error","detail":[...]}` |
+| 400 | Invalid query parameter (bad `sort`/`format`, `limit` out of range, missing `region` or non-numeric `guild` on season-score). Body: `{"status":"error","detail":[...]}` |
 | 401 / 403 | See Auth |
-| 404 | Unknown player (player endpoint) |
+| 404 | Unknown player (player endpoint); no data for the region/format/season/guild (season-score) |
 | 429 | Rate limit exceeded |
+| 503 | season-score only: the bot has not created its tables yet |
 
 ## Regenerating `openapi.json`
 
