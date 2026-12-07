@@ -246,6 +246,133 @@
         }
       }
     },
+    "/API/season-score": {
+      "get": {
+        "tags": [
+          "read"
+        ],
+        "summary": "Season Score",
+        "operationId": "season_score_API_season_score_get",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "EU, US or AP (case-insensitive); season ids are per region",
+              "title": "Region"
+            },
+            "description": "EU, US or AP (case-insensitive); season ids are per region"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "Standard",
+                "Wild"
+              ],
+              "type": "string",
+              "default": "Standard",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "current, previous or a season number",
+              "default": "current",
+              "title": "Season"
+            },
+            "description": "current, previous or a season number"
+          },
+          {
+            "name": "guild",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Discord server id: only its members (as /glb does)",
+              "title": "Guild"
+            },
+            "description": "Discord server id: only its members (as /glb does)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonScoreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -663,6 +790,110 @@
           "history"
         ],
         "title": "PlayerStatsResponse"
+      },
+      "SeasonScoreItem": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "battleTag": {
+            "type": "string",
+            "title": "Battletag"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "seasonScore": {
+            "type": "number",
+            "title": "Seasonscore",
+            "description": "average daily DPS over the season's days"
+          },
+          "daysCounted": {
+            "type": "integer",
+            "title": "Dayscounted"
+          },
+          "legendRank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legendrank",
+            "description": "leaderboard rank on the day /glb would show; null if not seen that day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "battleTag",
+          "region",
+          "format",
+          "seasonScore",
+          "daysCounted",
+          "legendRank"
+        ],
+        "title": "SeasonScoreItem"
+      },
+      "SeasonScoreResponse": {
+        "properties": {
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "seasonId": {
+            "type": "integer",
+            "title": "Seasonid"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "the 'Days' value /glb shows in its header"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonScoreItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "region",
+          "format",
+          "seasonId",
+          "days",
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "SeasonScoreResponse"
       },
       "UploadResponse": {
         "properties": {

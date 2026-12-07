@@ -55,6 +55,39 @@ numbers until they play again.
 `total` is the number of ranked players matching the filters (use it for paging). `starLevel`, `stars` and
 `legendRank` are the values after the player's latest match.
 
+## `GET /API/season-score`
+
+The same list the Discord bot's `/glb` shows: the **season score** ranking (average daily DPS over the season, from the
+bot's leaderboard scrape), not the uploaded win/loss stats above. Those come from `player_season_score` and
+`player_rank_log`, which the bot writes into the same database; this endpoint only reads them.
+
+| Query | Default | Notes |
+|---|---|---|
+| `region` | required | `EU`, `US`, `AP` (case-insensitive). Season ids are per region |
+| `format` | `Standard` | `Standard` or `Wild` |
+| `season` | `current` | `current`, `previous` or a season number |
+| `guild` | all | Discord server id: only the registered players who are members of that server (as `/glb` shows) |
+| `limit` | 50 | 1 to 100 |
+| `offset` | 0 | |
+
+```json
+{ "region": "EU", "format": "Standard", "seasonId": 10, "days": 7, "total": 3, "limit": 50, "offset": 0,
+  "items": [ { "position": 1, "battleTag": "Bob#2", "region": "EU", "format": "Standard",
+               "seasonScore": 900.0, "daysCounted": 7, "legendRank": 1400 } ] }
+```
+
+`days` is the "Days" value of the `/glb` header (the whole month for a past season, days so far for the current one).
+`legendRank` is the last leaderboard rank seen on one UTC day (today for the current season, the last observed day for
+a past one), `null` if the player was not seen that day. Sorted by score, ties by BattleTag.
+
+`guild` works from the `guild_members` table, which the bot refreshes every 10 minutes (registered users only), so a
+new registration or a member who just joined can take up to 10 minutes to appear. `position` and `total` are within the
+filtered list. A guild the bot is not in, or with no registered players, gives 404. Without `guild` the list is every
+registered player. No Discord ids are returned.
+
+**404** if the region/format/season (or guild) has no data; **503** until the bot has created its tables (it starts after
+the API on a fresh deploy).
+
 ## `GET /API/player/{region}/{battletag}/stats`
 
 BattleTags contain `#`: send it URL-encoded, e.g. `/API/player/EU/Player%231234/stats`.
