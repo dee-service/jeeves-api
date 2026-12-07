@@ -93,10 +93,40 @@ def payload(*, drop=(), minutes=0, **overrides):
     return body
 
 
+# The bot owns these tables (HS-Snake bot/services/db.py) and creates them in production; the
+# season-score endpoint only reads them, so the tests create the columns it uses.
+BOT_TABLES = """
+    CREATE TABLE IF NOT EXISTS user_battletags (discord_id TEXT NOT NULL, region TEXT NOT NULL,
+        battletag TEXT NOT NULL, PRIMARY KEY (discord_id, region));
+    CREATE TABLE IF NOT EXISTS guild_members (guild_id BIGINT NOT NULL, discord_id TEXT NOT NULL,
+        PRIMARY KEY (guild_id, discord_id));
+    CREATE TABLE IF NOT EXISTS ldb_current_entries (region TEXT NOT NULL, mode TEXT NOT NULL,
+        season_id INTEGER NOT NULL, rank INTEGER NOT NULL, battletag TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL, PRIMARY KEY (region, mode, rank));
+    CREATE TABLE IF NOT EXISTS ldb_seasons (region TEXT NOT NULL, mode TEXT NOT NULL, season_id INTEGER NOT NULL,
+        last_refresh_at TIMESTAMPTZ NOT NULL, PRIMARY KEY (region, mode, season_id));
+    CREATE TABLE IF NOT EXISTS player_rank_log (battletag TEXT NOT NULL, region TEXT NOT NULL, mode TEXT NOT NULL,
+        season_id INTEGER NOT NULL, rank INTEGER NOT NULL, observed_at TIMESTAMPTZ NOT NULL);
+    CREATE TABLE IF NOT EXISTS player_daily_dps (battletag TEXT NOT NULL, region TEXT NOT NULL, mode TEXT NOT NULL,
+        season_id INTEGER NOT NULL, date_utc TEXT NOT NULL, dps REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS player_season_score (battletag TEXT NOT NULL, region TEXT NOT NULL,
+        mode TEXT NOT NULL, season_id INTEGER NOT NULL, season_score REAL NOT NULL, days_counted INTEGER NOT NULL,
+        PRIMARY KEY (battletag, region, mode, season_id));
+"""
+BOT_TABLE_NAMES = ("user_battletags, guild_members, ldb_current_entries, ldb_seasons, player_rank_log, "
+                   "player_daily_dps, player_season_score")
+
+
 @pytest.fixture(scope="session")
 def _client():
     with TestClient(app) as client:
+        client.portal.call(_create_bot_tables)
         yield client
+
+
+async def _create_bot_tables():
+    async with get_db() as conn:
+        await conn.execute(BOT_TABLES)
 
 
 @pytest.fixture()
@@ -104,6 +134,7 @@ def api(_client):
     a = Api(_client)
     a.db(lambda c: c.execute(
         "TRUNCATE rank_tracker_matches, rank_api_tokens, api_app_tokens RESTART IDENTITY CASCADE"))
+    a.db(lambda c: c.execute(f"TRUNCATE {BOT_TABLE_NAMES}"))
     ratelimit.reset()
     settings.rate_limit_per_minute = 1000
     return a
