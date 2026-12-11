@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from decktrackerAPI.auth import TokenRecord, get_current_token
 from decktrackerAPI.db import close_db_pool, get_db, init_db_pool
 from decktrackerAPI.models import MatchUpload, UploadResponse
+from decktrackerAPI.collection_api import router as collection_router
 from decktrackerAPI.read_api import router as read_router
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="RankTrackerAPI", lifespan=lifespan)
 app.include_router(read_router)
+app.include_router(collection_router)
 
 
 @app.exception_handler(RequestValidationError)

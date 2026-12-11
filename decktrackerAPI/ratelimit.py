@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 
 from fastapi import Depends, HTTPException, Response
 
-from decktrackerAPI.auth import AppTokenRecord, require_scope
+from decktrackerAPI.auth import AppTokenRecord, get_current_token, require_scope
 from decktrackerAPI.config import settings
 
 WINDOW_SECONDS = 60.0
@@ -48,3 +48,31 @@ def read_access(scope: str = "rank:read"):
         return token
 
     return _dep
+
+
+# ---- Collection uploads: minimum interval between two PUTs from one upload token ----------------
+
+_last_collection_put: dict[int, float] = {}
+
+
+def reset_collection_limit() -> None:
+    _last_collection_put.clear()
+
+
+async def collection_upload_interval(token=Depends(get_current_token)):
+    """Dependency for PUT /API/collection: at most one upload per COLLECTION_MIN_INTERVAL_SECONDS
+    per token (0 disables). Auth runs first, so unauthenticated calls get 401, never 429."""
+    interval = settings.collection_min_interval_seconds
+    if interval <= 0:
+        return token
+    now = time.monotonic()
+    last = _last_collection_put.get(token.id)
+    if last is not None and now - last < interval:
+        retry_after = max(1, int(interval - (now - last)) + 1)
+        raise HTTPException(
+            status_code=429,
+            detail="Collection uploads are limited; retry later",
+            headers={"Retry-After": str(retry_after)},
+        )
+    _last_collection_put[token.id] = now
+    return token

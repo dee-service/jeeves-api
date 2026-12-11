@@ -3,7 +3,7 @@
 The suite (`tests/`) runs the real FastAPI app against a **real PostgreSQL** database, because the
 SQL (`DISTINCT ON`, sorting, paging) and the token logic are what needs checking. No mocks.
 
-Covered: payload v1/v2 acceptance and the insert (NULL vs stored season stats, idempotent re-POST, required
+Covered: collection sync (`test_collection.py`: store, diff-only writes, stale, gzip, limits, ownership, delete), payload v1/v2 acceptance and the insert (NULL vs stored season stats, idempotent re-POST, required
 region, malformed bodies), upload auth, read auth (no token 401, HSJeeves user token 403, app token 200, scopes,
 revoked tokens, `last_used`), rate limiting, the leaderboard (latest row per player, all four sorts, pagination,
 filters, tie-breaks), the season-score list (current/previous season, ranks, paging), player stats and the admin CLI functions.

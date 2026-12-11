@@ -1,7 +1,8 @@
 """
 Async PostgreSQL database layer for RankTrackerAPI.
 
-Owns and migrates its own tables (rank_api_tokens, api_app_tokens, rank_tracker_matches) in the
+Owns and migrates its own tables (rank_api_tokens, api_app_tokens, rank_tracker_matches,
+player_collections, player_collection_cards, cards) in the
 same Postgres instance/database the bot uses, independently of bot/services/db.py.
 """
 import asyncio
@@ -122,4 +123,53 @@ async def _migrate(conn: asyncpg.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_rank_tracker_matches_latest_per_player
             ON rank_tracker_matches (LOWER(player_battletag), region, format, end_time DESC);
+    """)
+
+    # Additive: card collection sync (HSJeeves -> PUT /API/collection). See
+    # docs/collection-payload.md. Owner is discord_id (stable across /hdttoken rotation);
+    # the account key is the Battle.net account id "<hi>-<lo>" because BattleTags can change.
+    # Child rows hold COPIES owned per card version and only for owned cards (no zero rows);
+    # the API writes only the diff on each upload (see collection.py).
+    await conn.execute("""
+        CREATE TABLE IF NOT EXISTS player_collections (
+            id             BIGSERIAL PRIMARY KEY,
+            discord_id     TEXT NOT NULL,
+            region         TEXT NOT NULL,
+            account_id     TEXT NOT NULL,
+            battletag      TEXT,
+            captured_at    TIMESTAMPTZ NOT NULL,
+            received_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            game_build     INTEGER,
+            schema_version INTEGER NOT NULL,
+            content_hash   TEXT NOT NULL,
+            unique_cards   INTEGER NOT NULL,
+            total_copies   INTEGER NOT NULL,
+            boosters       JSONB,
+            UNIQUE (discord_id, region, account_id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_player_collections_battletag
+            ON player_collections (region, LOWER(battletag));
+
+        CREATE TABLE IF NOT EXISTS player_collection_cards (
+            collection_id BIGINT   NOT NULL REFERENCES player_collections(id) ON DELETE CASCADE,
+            card_id       TEXT     NOT NULL,
+            normal        SMALLINT NOT NULL DEFAULT 0,
+            golden        SMALLINT NOT NULL DEFAULT 0,
+            signature     SMALLINT NOT NULL DEFAULT 0,
+            diamond       SMALLINT NOT NULL DEFAULT 0,
+            PRIMARY KEY (collection_id, card_id)
+        );
+
+        -- Reference data for dust / rarity / set queries. Filled by the bot (HearthstoneJSON),
+        -- not by this API; created here so a fresh database has it for the bot's queries.
+        CREATE TABLE IF NOT EXISTS cards (
+            card_id     TEXT PRIMARY KEY,
+            dbf_id      INTEGER NOT NULL,
+            name        TEXT,
+            rarity      TEXT,
+            card_set    TEXT,
+            standard    BOOLEAN,
+            collectible BOOLEAN
+        );
     """)

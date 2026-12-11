@@ -373,6 +373,189 @@
         }
       }
     },
+    "/API/collection": {
+      "put": {
+        "tags": [
+          "collection"
+        ],
+        "summary": "Put Collection",
+        "operationId": "put_collection_API_collection_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "collection"
+        ],
+        "summary": "Delete Collection",
+        "operationId": "delete_collection_API_collection_delete",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Region"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,20}-\\d{1,20}$",
+              "title": "Accountid"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/API/collection/state": {
+      "get": {
+        "tags": [
+          "collection"
+        ],
+        "summary": "Collection State",
+        "operationId": "collection_state_API_collection_state_get",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Region"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,20}-\\d{1,20}$",
+              "title": "Accountid"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -490,6 +673,73 @@
   },
   "components": {
     "schemas": {
+      "CollectionResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "stored",
+              "unchanged",
+              "stale"
+            ],
+            "title": "Result"
+          },
+          "uniqueCards": {
+            "type": "integer",
+            "title": "Uniquecards"
+          },
+          "totalCopies": {
+            "type": "integer",
+            "title": "Totalcopies"
+          },
+          "contentHash": {
+            "type": "string",
+            "title": "Contenthash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "result",
+          "uniqueCards",
+          "totalCopies",
+          "contentHash"
+        ],
+        "title": "CollectionResponse"
+      },
+      "CollectionState": {
+        "properties": {
+          "contentHash": {
+            "type": "string",
+            "title": "Contenthash"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Capturedat"
+          },
+          "uniqueCards": {
+            "type": "integer",
+            "title": "Uniquecards"
+          },
+          "totalCopies": {
+            "type": "integer",
+            "title": "Totalcopies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contentHash",
+          "capturedAt",
+          "uniqueCards",
+          "totalCopies"
+        ],
+        "title": "CollectionState"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {

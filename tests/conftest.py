@@ -18,6 +18,7 @@ os.environ.setdefault("POSTGRES_USER", "postgres")
 os.environ.setdefault("POSTGRES_PASSWORD", "postgres")
 os.environ.setdefault("POSTGRES_DB", "jeeves_test")
 os.environ["RATE_LIMIT_PER_MINUTE"] = "1000"  # the rate-limit test sets its own
+os.environ["COLLECTION_MIN_INTERVAL_SECONDS"] = "0"  # the collection rate-limit test sets its own
 
 if "test" not in os.environ["POSTGRES_DB"]:
     raise RuntimeError(
@@ -54,10 +55,10 @@ class Api:
     def fetch(self, sql, *args):
         return self.db(lambda conn, *a: conn.fetch(sql, *a), *args)
 
-    def add_user_token(self, token="user-token", revoked=False):
+    def add_user_token(self, token="user-token", revoked=False, discord_id="d"):
         self.db(lambda c: c.execute(
             "INSERT INTO rank_api_tokens (discord_id, token_hash, revoked_at) "
-            "VALUES ('d', $1, CASE WHEN $2 THEN now() END)", _sha(token), revoked))
+            "VALUES ($3, $1, CASE WHEN $2 THEN now() END)", _sha(token), revoked, discord_id))
         return {"Authorization": f"Bearer {token}"}
 
     def add_app_token(self, name="app", scopes=("rank:read",), token=None, enabled=True):
@@ -133,10 +134,14 @@ async def _create_bot_tables():
 def api(_client):
     a = Api(_client)
     a.db(lambda c: c.execute(
-        "TRUNCATE rank_tracker_matches, rank_api_tokens, api_app_tokens RESTART IDENTITY CASCADE"))
+        "TRUNCATE rank_tracker_matches, rank_api_tokens, api_app_tokens, player_collections "
+        "RESTART IDENTITY CASCADE"))  # player_collection_cards goes with player_collections (FK cascade)
     a.db(lambda c: c.execute(f"TRUNCATE {BOT_TABLE_NAMES}"))
     ratelimit.reset()
+    ratelimit.reset_collection_limit()
     settings.rate_limit_per_minute = 1000
+    settings.collection_min_interval_seconds = 0
+    settings.collection_max_body_bytes = 8 * 1024 * 1024
     return a
 
 
